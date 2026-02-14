@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skript Studio - Professional Skript IDE & Formatter</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #12171f;
+            --bg-tertiary: #1a2129;
+            --bg-elevated: #1f2937;
+            --accent-primary: #00d9ff;
+            --accent-secondary: #7c3aed;
+            --accent-glow: rgba(0, 217, 255, 0.3);
+            --text-primary: #e8eaed;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.4;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(124, 58, 237, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 217, 255, 0.15) 0%, transparent 50%);
+            animation: gradientShift 15s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.6; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem 0;
+        }
+
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 24px;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 217, 255, 0.3);
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 32px rgba(0, 217, 255, 0.3); }
+            50% { transform: scale(1.05); box-shadow: 0 12px 48px rgba(0, 217, 255, 0.5); }
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            font-weight: 300;
+        }
+
+        .tool-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 0;
+            overflow-x: auto;
+        }
+
+        .tool-tab {
+            background: transparent;
+            border: none;
+            padding: 1rem 1.5rem;
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap;
+        }
+
+        .tool-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tool-tab.active {
+            color: var(--accent-primary);
+            border-bottom-color: var(--accent-primary);
+        }
+
+        .tab-icon { margin-right: 0.5rem; }
+
+        .tool-content {
+            animation: fadeIn 0.3s ease;
+        }
+
+        .preset-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 24px var(--shadow);
+        }
+
+        .preset-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .preset-button {
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .preset-button:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 217, 255, 0.2);
+        }
+
+        .preset-button.active {
+            background: linear-gradient(135deg, rgba(0, 217, 255, 0.2), rgba(124, 58, 237, 0.2));
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 24px var(--accent-glow);
+        }
+
+        .preset-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .custom-input-wrapper {
+            margin-top: 1rem;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; }
+            to { opacity: 1; max-height: 100px; }
+        }
+
+        .custom-input {
+            width: 100%;
+            background: var(--bg-tertiary);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .custom-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .editor-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .editor-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .editor-panel {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 24px var(--shadow);
+            display: flex;
+            flex-direction: column;
+            min-height: 500px;
+        }
+
+        .editor-header {
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .editor-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+        }
+
+        .line-count {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+        }
+
+        .editor-content {
+            flex: 1;
+            position: relative;
+        }
+
+        .code-textarea {
+            width: 100%;
+            height: 100%;
+            min-height: 450px;
+            background: transparent;
+            border: none;
+            padding: 1.5rem;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+        }
+
+        .code-textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Highlighted code styles */
+        .highlighted-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        .hl-event { color: #ff6b6b; font-weight: 600; }
+        .hl-keyword { color: #00d9ff; font-weight: 500; }
+        .hl-string { color: #95e1d3; }
+        .hl-comment { color: #6b7280; font-style: italic; }
+        .hl-variable { color: #feca57; }
+        .hl-cancel { color: #ef4444; font-weight: 700; text-shadow: 0 0 10px #ef4444; }
+
+        .action-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 2rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            box-shadow: 0 4px 16px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 217, 255, 0.5);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 2px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-elevated);
+            transform: translateY(-2px);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status-message {
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .status-success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .status-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--warning);
+            color: var(--warning);
+        }
+
+        .status-error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .status-icon {
+            font-size: 1.5rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+
+        .error-list {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .error-item {
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid var(--error);
+            background: rgba(239, 68, 68, 0.1);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+
+        .warning-item {
+            border-left-color: var(--warning);
+            background: rgba(245, 158, 11, 0.1);
+        }
+
+        .quick-tools {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .quick-tool-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .quick-tool-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 217, 255, 0.2);
+        }
+
+        .tool-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .tool-card-desc {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .tool-card-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tool-card-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+            border-color: var(--accent-primary);
+        }
+
+        .copy-notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background: var(--success);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(16, 185, 129, 0.4);
+            animation: notificationSlide 0.3s ease;
+            z-index: 1000;
+            font-weight: 600;
+        }
+
+        @keyframes notificationSlide {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        ::-webkit-scrollbar {
+            width: 12px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-elevated);
+            border-radius: 6px;
+            border: 2px solid var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const PRESETS = {
+            minehut: { name: 'Minehut Style', spaces: 4, desc: '4 spaces → tab' },
+            standard: { name: 'Standard Tabs', spaces: 4, desc: '4 spaces → tab' },
+            two_space: { name: '2-Space → Tab', spaces: 2, desc: '2 spaces → tab' },
+            custom: { name: 'Custom', spaces: 4, desc: 'Set your own' }
+        };
+
+        function highlightCode(code) {
+            if (!code) return code;
+
+            // Simple text processing - no HTML yet, just prepare the highlighting
+            return code
+                .split('\n')
+                .map(line => {
+                    let result = line;
+                    
+                    // Highlight cancel event
+                    result = result.replace(/\b(cancel\s+(?:the\s+)?event)\b/gi, '<<<CANCEL>>>$1<<<\/CANCEL>>>');
+                    
+                    // Highlight events
+                    result = result.replace(/\b(on|every)\s+([^:]+:)/g, '<<<EVENT>>>$1 $2<<<\/EVENT>>>');
+                    
+                    // Highlight keywords
+                    result = result.replace(/\b(set|add|remove|delete|clear|broadcast|send|wait|stop|if|else|loop|while|function|command|return)\b/g, '<<<KEYWORD>>>$1<<<\/KEYWORD>>>');
+                    
+                    // Highlight strings
+                    result = result.replace(/(".*?"|'.*?')/g, '<<<STRING>>>$1<<<\/STRING>>>');
+                    
+                    // Highlight comments
+                    result = result.replace(/(#.*)/g, '<<<COMMENT>>>$1<<<\/COMMENT>>>');
+                    
+                    // Highlight variables
+                    result = result.replace(/(\{[^}]+\})/g, '<<<VAR>>>$1<<<\/VAR>>>');
+                    
+                    return result;
+                })
+                .join('\n');
+        }
+
+        function renderHighlightedCode(code) {
+            if (!code) return null;
+
+            const highlighted = highlightCode(code);
+            
+            return highlighted
+                .split('\n')
+                .map((line, i) => {
+                    const parts = [];
+                    let currentIndex = 0;
+                    let match;
+                    
+                    const regex = /<<<(CANCEL|EVENT|KEYWORD|STRING|COMMENT|VAR)>>>(.*?)<<<\/\1>>>/g;
+                    
+                    while ((match = regex.exec(line)) !== null) {
+                        // Add text before match
+                        if (match.index > currentIndex) {
+                            parts.push(<span key={`text-${i}-${currentIndex}`}>{line.substring(currentIndex, match.index)}</span>);
+                        }
+                        
+                        // Add highlighted text
+                        const className = `hl-${match[1].toLowerCase()}`;
+                        parts.push(<span key={`hl-${i}-${match.index}`} className={className}>{match[2]}</span>);
+                        
+                        currentIndex = match.index + match[0].length;
+                    }
+                    
+                    // Add remaining text
+                    if (currentIndex < line.length) {
+                        parts.push(<span key={`text-${i}-${currentIndex}`}>{line.substring(currentIndex)}</span>);
+                    }
+                    
+                    return (
+                        <div key={i}>
+                            {parts.length > 0 ? parts : <span>{line}</span>}
+                        </div>
+                    );
+                });
+        }
+
+        function analyzeCode(code) {
+            const lines = code.split('\n');
+            const issues = [];
+            const stats = {
+                lines: lines.length,
+                events: 0,
+                commands: 0,
+                variables: 0,
+                functions: 0,
+            };
+
+            lines.forEach((line, index) => {
+                const trimmed = line.trim();
+                
+                if (/^(on|every)\s+/.test(trimmed)) stats.events++;
+                if (/^command\s+/.test(trimmed)) stats.commands++;
+                
+                const varMatches = line.match(/\{[^}]+\}/g);
+                if (varMatches) stats.variables += varMatches.length;
+                
+                if (/^function\s+/.test(trimmed)) stats.functions++;
+
+                if (/^(on|every)\s+/.test(trimmed) && !trimmed.endsWith(':')) {
+                    issues.push({
+                        line: index + 1,
+                        type: 'error',
+                        message: 'Event declaration missing colon (:)',
+                        code: trimmed
+                    });
+                }
+
+                if (/^[ \t]+/.test(line)) {
+                    const leadingWhitespace = line.match(/^[ \t]+/)[0];
+                    if (/[ ]/.test(leadingWhitespace) && /[\t]/.test(leadingWhitespace)) {
+                        issues.push({
+                            line: index + 1,
+                            type: 'error',
+                            message: 'Mixed spaces and tabs in indentation',
+                            code: trimmed
+                        });
+                    }
+                }
+            });
+
+            return { issues, stats };
+        }
+
+        function SkriptStudio() {
+            const [inputCode, setInputCode] = useState('');
+            const [outputCode, setOutputCode] = useState('');
+            const [selectedPreset, setSelectedPreset] = useState('standard');
+            const [customSpaces, setCustomSpaces] = useState(4);
+            const [status, setStatus] = useState(null);
+            const [showCopyNotification, setShowCopyNotification] = useState(false);
+            const [activeTool, setActiveTool] = useState('formatter');
+            const [codeAnalysis, setCodeAnalysis] = useState({ issues: [], stats: { lines: 0, events: 0, commands: 0, variables: 0, functions: 0 } });
+            const [enableSyntaxHighlight, setEnableSyntaxHighlight] = useState(true);
+
+            useEffect(() => {
+                if (inputCode) {
+                    if (activeTool === 'formatter') {
+                        convertCode();
+                    }
+                    const analysis = analyzeCode(inputCode);
+                    setCodeAnalysis(analysis);
+                } else {
+                    setOutputCode('');
+                    setStatus(null);
+                    setCodeAnalysis({ issues: [], stats: { lines: 0, events: 0, commands: 0, variables: 0, functions: 0 } });
+                }
+            }, [inputCode, selectedPreset, customSpaces, activeTool]);
+
+            const convertCode = () => {
+                try {
+                    const spacesPerTab = selectedPreset === 'custom' ? customSpaces : PRESETS[selectedPreset].spaces;
+                    
+                    if (spacesPerTab < 1 || spacesPerTab > 16) {
+                        setStatus({ type: 'error', message: 'Spaces per tab must be between 1 and 16' });
+                        return;
+                    }
+
+                    const lines = inputCode.split('\n');
+                    const convertedLines = [];
+                    let hasInconsistentIndentation = false;
+                    let warningLines = [];
+
+                    lines.forEach((line, index) => {
+                        const match = line.match(/^( +)/);
+                        
+                        if (match) {
+                            const leadingSpaces = match[1].length;
+                            const tabs = Math.floor(leadingSpaces / spacesPerTab);
+                            const remainder = leadingSpaces % spacesPerTab;
+                            
+                            if (remainder !== 0) {
+                                hasInconsistentIndentation = true;
+                                warningLines.push(index + 1);
+                            }
+                            
+                            const tabIndent = '\t'.repeat(tabs);
+                            const remainingSpaces = ' '.repeat(remainder);
+                            convertedLines.push(tabIndent + remainingSpaces + line.trimStart());
+                        } else {
+                            convertedLines.push(line);
+                        }
+                    });
+
+                    const result = convertedLines.join('\n');
+                    setOutputCode(result);
+
+                    if (hasInconsistentIndentation) {
+                        setStatus({ type: 'warning', message: `Inconsistent indentation on ${warningLines.length} line(s)` });
+                    } else {
+                        setStatus({ type: 'success', message: `✓ Successfully converted ${lines.filter(l => l.match(/^( +)/)).length} lines` });
+                    }
+                } catch (error) {
+                    setStatus({ type: 'error', message: `Conversion failed: ${error.message}` });
+                }
+            };
+
+            const beautifyCode = () => {
+                const lines = inputCode.split('\n');
+                const beautified = [];
+                let currentIndent = 0;
+
+                lines.forEach(line => {
+                    const trimmed = line.trim();
+                    if (!trimmed) {
+                        beautified.push('');
+                        return;
+                    }
+
+                    if (/^(else|else if)/.test(trimmed)) {
+                        currentIndent = Math.max(0, currentIndent - 1);
+                    }
+
+                    beautified.push('\t'.repeat(currentIndent) + trimmed);
+
+                    if (trimmed.endsWith(':')) {
+                        currentIndent++;
+                    }
+                });
+
+                setInputCode(beautified.join('\n'));
+                setStatus({ type: 'success', message: '✓ Code beautified successfully' });
+            };
+
+            const removeComments = () => {
+                const lines = inputCode.split('\n');
+                const cleaned = lines.map(line => {
+                    const commentIndex = line.indexOf('#');
+                    if (commentIndex !== -1) {
+                        return line.substring(0, commentIndex).trimEnd();
+                    }
+                    return line;
+                }).filter(line => line.length > 0);
+
+                setInputCode(cleaned.join('\n'));
+                setStatus({ type: 'success', message: '✓ Comments removed' });
+            };
+
+            const minifyCode = () => {
+                const lines = inputCode.split('\n');
+                const minified = lines
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0 && !line.startsWith('#'))
+                    .join('\n');
+
+                setOutputCode(minified);
+                setStatus({ type: 'success', message: '✓ Code minified' });
+            };
+
+            const copyToClipboard = async () => {
+                try {
+                    await navigator.clipboard.writeText(outputCode);
+                    setShowCopyNotification(true);
+                    setTimeout(() => setShowCopyNotification(false), 2000);
+                } catch (error) {
+                    setStatus({ type: 'error', message: 'Failed to copy to clipboard' });
+                }
+            };
+
+            const downloadFile = () => {
+                const blob = new Blob([outputCode], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'skript.sk';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            };
+
+            const getLineCount = (text) => {
+                return text ? text.split('\n').length : 0;
+            };
+
+            const FormatterTool = () => (
+                <>
+                    <div className="preset-section">
+                        <div className="preset-label">Indentation Preset</div>
+                        <div className="preset-grid">
+                            {Object.entries(PRESETS).map(([key, preset]) => (
+                                <button
+                                    key={key}
+                                    className={`preset-button ${selectedPreset === key ? 'active' : ''}`}
+                                    onClick={() => setSelectedPreset(key)}
+                                >
+                                    <div>{preset.name}</div>
+                                    <div className="preset-meta">{preset.desc}</div>
+                                </button>
+                            ))}
+                        </div>
+                        
+                        {selectedPreset === 'custom' && (
+                            <div className="custom-input-wrapper">
+                                <input
+                                    type="number"
+                                    className="custom-input"
+                                    value={customSpaces}
+                                    onChange={(e) => setCustomSpaces(parseInt(e.target.value) || 4)}
+                                    min="1"
+                                    max="16"
+                                    placeholder="Enter spaces per tab (1-16)"
+                                />
+                            </div>
+                        )}
+                    </div>
+
+                    {status && (
+                        <div className={`status-message status-${status.type}`}>
+                            <span className="status-icon">
+                                {status.type === 'success' && '✓'}
+                                {status.type === 'warning' && '⚠'}
+                                {status.type === 'error' && '✕'}
+                            </span>
+                            <span>{status.message}</span>
+                        </div>
+                    )}
+
+                    <div className="editor-grid">
+                        <div className="editor-panel">
+                            <div className="editor-header">
+                                <span className="editor-title">Input Code</span>
+                                <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+                                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                                        <input
+                                            type="checkbox"
+                                            checked={enableSyntaxHighlight}
+                                            onChange={(e) => setEnableSyntaxHighlight(e.target.checked)}
+                                        />
+                                        Syntax Highlighting
+                                    </label>
+                                    <span className="line-count">{getLineCount(inputCode)} lines</span>
+                                </div>
+                            </div>
+                            <div className="editor-content">
+                                {enableSyntaxHighlight ? (
+                                    <div className="highlighted-code" style={{ padding: '1.5rem', whiteSpace: 'pre-wrap', wordWrap: 'break-word', height: '100%', minHeight: '450px', overflowY: 'auto' }}>
+                                        {renderHighlightedCode(inputCode) || <span style={{ color: 'var(--text-muted)' }}>Paste your Skript code below (scroll down) to see a better preview here...</span>}
+                                    </div>
+                                ) : (
+                                    <textarea
+                                        className="code-textarea"
+                                        value={inputCode}
+                                        onChange={(e) => setInputCode(e.target.value)}
+                                        placeholder="Paste your Skript code here...
+
+Example:
+on join:
+    if player is op:
+        send &quot;Welcome admin!&quot; to player
+    else:
+        send &quot;Welcome!&quot; to player"
+                                        spellCheck="false"
+                                    />
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="editor-panel">
+                            <div className="editor-header">
+                                <span className="editor-title">Output (Tab Formatted)</span>
+                                <span className="line-count">{getLineCount(outputCode)} lines</span>
+                            </div>
+                            <div className="editor-content">
+                                {enableSyntaxHighlight ? (
+                                    <div className="highlighted-code" style={{ padding: '1.5rem', whiteSpace: 'pre-wrap', wordWrap: 'break-word', height: '100%', minHeight: '450px', overflowY: 'auto' }}>
+                                        {renderHighlightedCode(outputCode) || <span style={{ color: 'var(--text-muted)' }}>Converted code will appear here...</span>}
+                                    </div>
+                                ) : (
+                                    <textarea
+                                        className="code-textarea"
+                                        value={outputCode}
+                                        readOnly
+                                        placeholder="Converted code will appear here..."
+                                        spellCheck="false"
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {!enableSyntaxHighlight && (
+                        <div style={{ marginBottom: '1rem', padding: '1rem', background: 'var(--bg-tertiary)', borderRadius: '8px', fontSize: '0.9rem' }}>
+                            <strong>Note:</strong> When syntax highlighting is disabled, you can edit the input code normally. Enable highlighting to see colored keywords like <span className="hl-cancel">cancel event</span>, <span className="hl-event">on join:</span>, and more!
+                        </div>
+                    )}
+
+                    {enableSyntaxHighlight && (
+                        <div className="editor-panel" style={{ marginBottom: '2rem' }}>
+                            <div className="editor-header">
+                                <span className="editor-title">Editable Input (Paste Here)</span>
+                            </div>
+                            <div className="editor-content">
+                                <textarea
+                                    className="code-textarea"
+                                    value={inputCode}
+                                    onChange={(e) => setInputCode(e.target.value)}
+                                    placeholder="Paste your Skript code here to see it highlighted above..."
+                                    spellCheck="false"
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="action-bar">
+                        <button 
+                            className="btn btn-primary"
+                            onClick={copyToClipboard}
+                            disabled={!outputCode}
+                        >
+                            📋 Copy to Clipboard
+                        </button>
+                        <button 
+                            className="btn btn-secondary"
+                            onClick={downloadFile}
+                            disabled={!outputCode}
+                        >
+                            💾 Download .sk File
+                        </button>
+                    </div>
+                </>
+            );
+
+            const AnalyzerTool = () => (
+                <>
+                    <div className="stats-grid">
+                        <div className="stat-card">
+                            <div className="stat-value">{codeAnalysis.stats.lines}</div>
+                            <div className="stat-label">Total Lines</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">{codeAnalysis.stats.events}</div>
+                            <div className="stat-label">Events</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">{codeAnalysis.stats.commands}</div>
+                            <div className="stat-label">Commands</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">{codeAnalysis.stats.variables}</div>
+                            <div className="stat-label">Variables</div>
+                        </div>
+                        <div className="stat-card">
+                            <div className="stat-value">{codeAnalysis.stats.functions}</div>
+                            <div className="stat-label">Functions</div>
+                        </div>
+                    </div>
+
+                    {codeAnalysis.issues.length > 0 ? (
+                        <div className="error-list">
+                            <h3 style={{ marginBottom: '1rem', fontSize: '1.1rem' }}>
+                                Issues Found ({codeAnalysis.issues.length})
+                            </h3>
+                            {codeAnalysis.issues.map((issue, idx) => (
+                                <div key={idx} className={`${issue.type}-item error-item`}>
+                                    <div style={{ fontWeight: '600', marginBottom: '0.25rem' }}>
+                                        Line {issue.line}: {issue.message}
+                                    </div>
+                                    <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                                        {issue.code}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : inputCode ? (
+                        <div className="status-message status-success">
+                            <span className="status-icon">✓</span>
+                            <span>No issues found! Your code looks clean.</span>
+                        </div>
+                    ) : (
+                        <div className="status-message status-warning">
+                            <span className="status-icon">ℹ</span>
+                            <span>Paste code in the Formatter tab to analyze</span>
+                        </div>
+                    )}
+
+                    {inputCode && (
+                        <div className="editor-panel" style={{ marginTop: '2rem' }}>
+                            <div className="editor-header">
+                                <span className="editor-title">Code Preview with Highlighting</span>
+                                <span className="line-count">{getLineCount(inputCode)} lines</span>
+                            </div>
+                            <div className="editor-content">
+                                <div className="highlighted-code" style={{ padding: '1.5rem', whiteSpace: 'pre-wrap', wordWrap: 'break-word', height: '100%', minHeight: '300px', overflowY: 'auto' }}>
+                                    {renderHighlightedCode(inputCode)}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </>
+            );
+
+            const QuickTools = () => (
+                <div className="quick-tools">
+                    <div className="quick-tool-card">
+                        <div className="tool-card-title">🎨 Auto Beautify</div>
+                        <div className="tool-card-desc">
+                            Automatically format your code with proper indentation
+                        </div>
+                        <button className="tool-card-btn" onClick={beautifyCode} disabled={!inputCode}>
+                            Beautify Code
+                        </button>
+                    </div>
+
+                    <div className="quick-tool-card">
+                        <div className="tool-card-title">🗑️ Remove Comments</div>
+                        <div className="tool-card-desc">
+                            Strip all # comments from your code
+                        </div>
+                        <button className="tool-card-btn" onClick={removeComments} disabled={!inputCode}>
+                            Remove Comments
+                        </button>
+                    </div>
+
+                    <div className="quick-tool-card">
+                        <div className="tool-card-title">⚡ Minify Code</div>
+                        <div className="tool-card-desc">
+                            Remove whitespace and compress your script
+                        </div>
+                        <button className="tool-card-btn" onClick={minifyCode} disabled={!inputCode}>
+                            Minify
+                        </button>
+                    </div>
+
+                    <div className="quick-tool-card">
+                        <div className="tool-card-title">📊 Code Statistics</div>
+                        <div className="tool-card-desc">
+                            View detailed statistics about your code
+                        </div>
+                        <button className="tool-card-btn" onClick={() => setActiveTool('analyzer')}>
+                            View Stats
+                        </button>
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="container">
+                    <header className="header">
+                        <div className="logo">
+                            <div className="logo-icon">⚡</div>
+                        </div>
+                        <h1>Skript Studio</h1>
+                        <p className="subtitle">Professional IDE for Minecraft Skript - Format, Analyze & Optimize</p>
+                    </header>
+
+                    <div className="tool-tabs">
+                        <button 
+                            className={`tool-tab ${activeTool === 'formatter' ? 'active' : ''}`}
+                            onClick={() => setActiveTool('formatter')}
+                        >
+                            <span className="tab-icon">⇥</span>
+                            Formatter
+                        </button>
+                        <button 
+                            className={`tool-tab ${activeTool === 'analyzer' ? 'active' : ''}`}
+                            onClick={() => setActiveTool('analyzer')}
+                        >
+                            <span className="tab-icon">🔍</span>
+                            Analyzer
+                        </button>
+                        <button 
+                            className={`tool-tab ${activeTool === 'tools' ? 'active' : ''}`}
+                            onClick={() => setActiveTool('tools')}
+                        >
+                            <span className="tab-icon">🛠️</span>
+                            Quick Tools
+                        </button>
+                    </div>
+
+                    <div className="tool-content">
+                        {activeTool === 'formatter' && <FormatterTool />}
+                        {activeTool === 'analyzer' && <AnalyzerTool />}
+                        {activeTool === 'tools' && <QuickTools />}
+                    </div>
+
+                    {showCopyNotification && (
+                        <div className="copy-notification">
+                            ✓ Copied to clipboard!
+                        </div>
+                    )}
+
+                    <footer className="footer">
+                        Skript Studio - Built for Minecraft developers • Format • Analyze • Optimize
+                    </footer>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<SkriptStudio />);
+    </script>
+</body>
+</html>
